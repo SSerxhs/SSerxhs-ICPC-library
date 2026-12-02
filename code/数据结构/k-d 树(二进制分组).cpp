@@ -96,7 +96,7 @@ tmpl struct KDT
 	}
 	pair<bool, T> ask(ll x, ll y, ll xx, ll yy)//查询 [x,xx]*[y,yy] 的和
 	{
-		T ans;
+		T ans{ };
 		bool fir = 1;
 		for (i = 0; 1 << i <= n; i++) if (1 << i & n)
 		{
@@ -108,14 +108,14 @@ tmpl struct KDT
 		return {!fir, ans};
 	}
 };
-int x[N], y[N], w[N];
+ll x[N], y[N], w[N];
 int main()
 {
 	ios::sync_with_stdio(0); cin.tie(0); cout.tie(0);
 	int n, q, i;
 	cin >> n >> q;
 	for (i = 0; i < n; i++) cin >> x[i] >> y[i] >> w[i];
-	KDT<ll> s(n, x, y, w);
+	static KDT<ll> s(n, x, y, w);
 	while (q--)
 	{
 		int op, x, y, w;
@@ -123,7 +123,7 @@ int main()
 		if (op == 0) s.insert(x, y, w); else
 		{
 			cin >> op;
-			cout << s.ask(x, y, w - 1, op - 1) << '\n';
+			cout << s.ask(x, y, w - 1, op - 1).second << '\n';
 		}
 	}
 	return 0;

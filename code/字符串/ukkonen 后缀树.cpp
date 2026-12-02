@@ -29,43 +29,52 @@ void add(int x, int y)
 	nxt[bs] = fir[x];
 	fir[x] = bs;
 }
-s[++m] = 26;
-fa[1] = point = ds = 1;
-for (i = 1; i <= m; i++)
+// s[1..m] 为 [0,26) 字母；外部数组和计数器需预先清零。
+// 构造会追加唯一结束符 26。此时 lj 仍存边首字母，可供上面的 dfs 使用。
+void build_suffix_tree()
 {
-	ad = 0; ++remain;
-	while (remain)
+	s[++m] = 26;
+	fa[1] = point = ds = 1;
+	for (i = 1; i <= m; i++)
 	{
-		if (r == 0) edge = i;
-		if ((j = c[point][s[edge]]) == 0)
+		ad = 0; ++remain;
+		while (remain)
 		{
-			fa[++ds] = 1;
-			fa[ad] = point;
-			add(ad = point, ds, edge, m);
-			add(point, s[edge]);
-		}
-		else
-		{
-			if ((t[j] != m) && (t[j] - f[j] + 1 <= r))
+			if (r == 0) edge = i;
+			if ((j = c[point][s[edge]]) == 0)
 			{
-				r -= t[j] - f[j] + 1;
-				edge += t[j] - f[j] + 1;
-				point = zd[j];
-				continue;
+				fa[++ds] = 1;
+				fa[ad] = point;
+				add(ad = point, ds, edge, m);
+				add(point, s[edge]);
 			}
-			if (s[f[j] + r] == s[i]) { ++r; fa[ad] = point; break; }
-			fa[fa[ad] = ++ds] = 1;
-			add(ad = ds, zd[j], f[j] + r, t[j]);
-			add(ds, s[i]); add(ds, s[f[j] + r]); fa[++ds] = 1;
-			add(ds - 1, ds, i, m);
-			zd[j] = ds - 1; t[j] = f[j] + r - 1;
+			else
+			{
+				if ((t[j] != m) && (t[j] - f[j] + 1 <= r))
+				{
+					r -= t[j] - f[j] + 1;
+					edge += t[j] - f[j] + 1;
+					point = zd[j];
+					continue;
+				}
+				if (s[f[j] + r] == s[i]) { ++r; fa[ad] = point; break; }
+				fa[fa[ad] = ++ds] = 1;
+				add(ad = ds, zd[j], f[j] + r, t[j]);
+				add(ds, s[i]); add(ds, s[f[j] + r]); fa[++ds] = 1;
+				add(ds - 1, ds, i, m);
+				zd[j] = ds - 1; t[j] = f[j] + r - 1;
+			}
+			--remain;
+			if ((r) && (point == 1))
+			{
+				--r; edge = i - remain + 1;
+			}
+			else point = fa[point];
 		}
-		--remain;
-		if ((r) && (point == 1))
-		{
-			--r; edge = i - remain + 1;
-		}
-		else point = fa[point];
 	}
 }
-for (i = 1; i <= ds; i++) for (j = fir[i]; j; j = nxt[j]) { len[j] = t[c[i][lj[j]]] - f[c[i][lj[j]]] + 1; lj[j] = zd[c[i][lj[j]]]; }
+// 可选：将邻接表由首字母转为目标结点，同时计算压缩边长度。仅调用一次。
+void build_suffix_tree_edges()
+{
+	for (i = 1; i <= ds; i++) for (j = fir[i]; j; j = nxt[j]) { len[j] = t[c[i][lj[j]]] - f[c[i][lj[j]]] + 1; lj[j] = zd[c[i][lj[j]]]; }
+}

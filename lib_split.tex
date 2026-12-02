@@ -46,7 +46,7 @@ language=c++,
 
 \maketitle
 
-\centerline{ver: 3.13.2}
+\centerline{ver: 3.13.3}
 
 \tableofcontents
 
@@ -657,6 +657,8 @@ $O(n\sum)$，$O(2n\sum )$。
 
 $O(n)$，$O(2n\sum )$。
 
+外部数组和计数器需预先清零，\verb|s[1..m]| 填入 $[0,26)$ 的字母编号。调用 \verb|build_suffix_tree()| 构造并追加结束符 $26$；如需将邻接表转成目标结点及边长，再调用一次 \verb|build_suffix_tree_edges()|。
+
 \lstinputlisting{code/字符串/ukkonen 后缀树.cpp}
 
 \subsection{ukkonen 后缀树（重构）}
@@ -770,11 +772,9 @@ $O(n^3)$，$O(n^2)$。
 
 \subsubsection{二分图最小点集覆盖}
 
-$ans=\text{maxmatch}$，方案如下。
+$ans=\text{maxmatch}$，方案见网络流代码中的 \verb|net::min_cover|。
 
 输入为左侧点数、右侧点数、边数。
-
-\lstinputlisting{code/图论/二分图与网络流建图/二分图最小点集覆盖.cpp}
 
 \subsubsection{二分图最大独立集}
 
@@ -1019,7 +1019,7 @@ DFS，若现在处理到结点 u：
 
 以 SAM 为例，若我们只保留所有的转移边 $(u,v)$ ，满足到达 $u$ 的路径数目大于到达 $v$ 的路径数目一半，且从 $v$ 出发的路径数目大于从 $u$ 出发的路径数目一半，这样剩余的子图显然会形成若干条链，且每个点恰好在一条链上。这样，我们容易证明，从根结点出发的任何一条路径，至多经过 $O(\log n)$ 条不在链上的转移边（也意味着至多经过 $O(\log n)$ 条链） 。
 
-以下是一段示例代码，展示了将一条链对应区间取出来的过程
+先填好无向树邻接表 \verb|e|，调用 \verb|build_caterpillar(n, root)| 初始化。\verb|caterpillar_segments(u, v)| 返回整只毛毛虫在 \verb|dfn| 序下的若干闭区间。构造会删除父边，再次构造前需重新提供无向邻接表。
 
 \lstinputlisting{code/图论/树上问题/毛毛虫剖分.cpp}
 
@@ -1318,6 +1318,8 @@ LexBFS 算法（我不会写）
 
 需要自定义 \verb|fun|，如 $\gcd$，$\operatorname{and}$，$\operatorname{or}$。
 
+调用 \verb|GCD<T>(a, work)| 枚举，下标从 $0$ 开始。回调 \verb|work(l, r, i, v)| 表示所有起点 $x\in[l,r]$ 的区间 $[x,i]$，其运算值均为 $v$。
+
 \lstinputlisting{code/杂项/所有区间 GCD.cpp}
 \subsection{整体二分（区间 $k$-th）}
 
@@ -1367,6 +1369,8 @@ $f(n)$ 的量级不好分析，但不会超过约数个数 $O(d(n))\approx O(n^{
 \lstinputlisting{code/杂项/Stern-Brocot Tree.cpp}
 
 \subsection{快速取模}
+
+\verb|fac_mod(n, mod)| 返回 $n!\bmod mod$，要求 $n\ge 0$，$1\le mod\le 2^{32}$。\verb|modp.init(p)| 后可用 \verb|n % modp|，要求 $1\le p\le\mathrm{LLONG\_MAX}$，$0\le n\le\mathrm{LLONG\_MAX}$。
 
 \lstinputlisting{code/杂项/快速取模.cpp}
 
@@ -1553,7 +1557,7 @@ $$\sum\limits_{a_1a_2\cdots a_c=a_{l-c+1}a_{l-c+2}\cdots a_l} n^c$$
 \lstinputlisting{code/语言基础/Makefile}
 \subsection{debug.h}
 
-\lstinputlisting{code/语言基础/debug.h.cpp}
+\lstinputlisting{code/语言基础/debug.h}
 
 \subsection{初始代码}
 
@@ -1583,7 +1587,7 @@ $$\sum\limits_{a_1a_2\cdots a_c=a_{l-c+1}a_{l-c+2}\cdots a_l} n^c$$
 
 \subsection{python 使用方法}
 
-注意事项：python 容易爆栈，且引用与赋值较为混乱。注意局部变量的 \verb|global| 怎么写（如果需要修改全局内容）。
+注意事项：python 深递归容易爆栈。修改全局变量用 \verb|global|，修改外层函数的变量用 \verb|nonlocal|。
 
 文件操作
 
@@ -1596,6 +1600,50 @@ $$\sum\limits_{a_1a_2\cdots a_c=a_{l-c+1}a_{l-c+2}\cdots a_l} n^c$$
 初始代码
 
 \lstinputlisting[language=python]{code/语言基础/python 使用方法_3.py}
+
+精确分数
+
+\verb|Fraction| 自动约分，分母为正。\verb|numerator| 和 \verb|denominator| 分别为分子与分母。用两个整数或字符串构造；由浮点数构造会保留其二进制误差。
+
+\lstinputlisting[language=python,firstline=1,lastline=5]{code/语言基础/python 使用方法_4.py}
+
+可调精度小数
+
+\verb|getcontext().prec| 设置运算结果的有效数字位数，不是小数位数。用字符串构造 \verb|Decimal|，避免带入浮点误差。
+
+\lstinputlisting[language=python,firstline=8,lastline=12]{code/语言基础/python 使用方法_4.py}
+
+大整数平方根
+
+\verb|isqrt(n)| 返回非负整数 $n$ 的平方根向下取整，结果精确，不要先转成浮点数再开方。
+
+\lstinputlisting[language=python,firstline=15,lastline=16]{code/语言基础/python 使用方法_4.py}
+
+整数转换的位数限制
+
+\verb|sys.set_int_max_str_digits| 设置整数与十进制字符串互转的位数限制，通常默认 $4300$ 位，$0$ 表示关闭。只影响转换，不限制整数自身的大小。
+
+\lstinputlisting[language=python,firstline=19,lastline=20]{code/语言基础/python 使用方法_4.py}
+
+\verb|bootstrap| 使用示例
+
+先粘贴前面初始代码中的 \verb|from types import GeneratorType| 和 \verb|bootstrap| 定义。以下示例求阶乘。
+
+子调用用 \verb|x = yield fac(...)| 接收结果，结束时用 \verb|yield| 交回结果，不能用 \verb|return ans|。最外层普通调用 \verb|fac(...)|。
+
+\lstinputlisting[language=python,firstline=23,lastline=31]{code/语言基础/python 使用方法_4.py}
+
+局部变量，\verb|global| 与 \verb|nonlocal|
+
+Python 没有 \verb|local| 关键字。函数内给名字赋值时默认是局部变量，读取外层名字则不需要声明。\verb|global| 指向模块中的全局变量；\verb|nonlocal| 指向最近的、已有该名字的外层函数作用域。\verb|if| 和 \verb|for| 不引入新的作用域。
+
+\lstinputlisting[language=python,firstline=34,lastline=43]{code/语言基础/python 使用方法_4.py}
+
+\verb|product| 与 \verb|combinations|
+
+\verb|product(a,b)| 枚举笛卡尔积，\verb|product(a,repeat=k)| 相当于 $k$ 重枚举。\verb|combinations(a,k)| 按下标递增选出 $k$ 个元素，输入中的相同值不会被去重。两者都返回逐项产生元组的迭代器，示例中转为 \verb|list| 只是为了输出。
+
+\lstinputlisting[language=python,firstline=46,lastline=51]{code/语言基础/python 使用方法_4.py}
 
 \newpage
 

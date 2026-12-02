@@ -32,7 +32,7 @@ namespace Gauss
 			for (k = 0; k < m; k++) b += X[k] * a[j][k];
 			if (fabs(b) > eps) fg = -1;
 		}
-		return {X, r * fg};
+		return {X, fg < 0 ? -1 : r};
 	}
 }
 //?

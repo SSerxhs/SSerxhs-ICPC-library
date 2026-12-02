@@ -99,8 +99,11 @@ template<class info, class tag> struct splay
 	}
 	void makeroot(node *u, node *tar)
 	{
+		vector<node *> path;
+		for (node *x = u; x; x = x->f) path.push_back(x);
+		for (auto it = path.rbegin(); it != path.rend(); ++it) (*it)->pushdown();
+		u->splay(tar);
 		if (!tar) rt = u;
-		u->splay();
 	}
 	void findnth(int k, node *tar)
 	{

@@ -86,4 +86,4 @@ def vec(*dims, val=None):
     return [vec(*dims[1:], val=val) for _ in range(dims[0])]
 
 for _ in range(RI()):
-    
+    pass  # 在此编写每组测试的解法

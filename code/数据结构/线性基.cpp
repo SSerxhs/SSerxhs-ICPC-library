@@ -75,7 +75,7 @@ template<class T, int M = sizeof(T) * 8> struct base//线性基
 		num = t + o.num;
 		return *this;
 	}
-	base operator|(base o) const { return o += *this; }//合并线性基
+	base operator|(base o) const { return o |= *this; }//合并线性基
 	base operator&(base o) const
 	{
 		array<T, M> g1{ }, g2{ }, val{ };

@@ -838,7 +838,6 @@ namespace geo
 	{
 		int n0 = a.size();
 		if (n0 < 3) return { };
-
 		vector<int> id(n0);
 		iota(all(id), 0);
 		sort(all(id), [&](int i, int j) {
@@ -852,15 +851,11 @@ namespace geo
 			auto [x2, y2] = a[j];
 			return x1 == x2 && y1 == y2;
 		}), id.end());
-
 		int n = id.size();
 		if (n < 3) return { };
-
 		struct Q { int rot, o, p = -1; };
-
 		vector<Q> e; vector<int> del;
 		e.reserve(n * 16); del.reserve(n * 4);
-
 		auto mk = [&](int u, int v) {
 			int xy;
 			if (del.size()) xy = del.back(), del.pop_back();
@@ -910,10 +905,8 @@ namespace geo
 				}
 				else return {xy, yz ^ 2};
 			}
-
 			int m = l + r >> 1;
 			auto [lo, li] = self(self, l, m); auto [ri, ro] = self(self, m, r);
-
 			while (1)
 			{
 				if (sgn((a[e[li].p] - a[e[ri].p]) * (a[e[li ^ 2].p] - a[e[ri].p])) > 0)
@@ -922,11 +915,9 @@ namespace geo
 					ri = e[ri ^ 2].o;
 				else break;
 			}
-
 			int bs = connect(ri ^ 2, li);
 			if (e[li].p == e[lo].p) lo = bs ^ 2;
 			if (e[ri].p == e[ro].p) ro = bs;
-
 			while (1)
 			{
 				int u = e[bs ^ 2].p, v = e[bs].p, lc = e[bs ^ 2].o;
@@ -942,7 +933,6 @@ namespace geo
 						lc = t;
 					}
 				}
-
 				int rc = e[e[e[bs].rot].o].rot;
 				bool vr = sgn((a[v] - a[u]) * (a[e[rc ^ 2].p] - a[u])) > 0;
 				if (vr)
@@ -956,19 +946,14 @@ namespace geo
 						rc = t;
 					}
 				}
-
 				if (!vl && !vr) break;
-
 				bool cr = !vl || vr && circle<T>(a[e[lc ^ 2].p], a[e[lc].p], a[e[rc].p]).cover(a[e[rc ^ 2].p]) > 0;
-
 				if (cr) bs = connect(rc, bs ^ 2);
 				else bs = connect(bs ^ 2, lc ^ 2);
 			}
 			return {lo, ro};
 		};
-
 		solve(solve, 0, n);
-
 		vector<pair<int, int>> eg; int sz = e.size();
 		eg.reserve(sz / 4);
 		for (int i = 0; i < sz; i += 4) if (e[i].p != -1)
@@ -979,7 +964,6 @@ namespace geo
 			eg.push_back({u, v});
 		}
 		sort(all(eg)); eg.erase(unique(all(eg)), eg.end());
-
 		int m = eg.size();
 		vector<vector<pair<int, int>>> g(n0); vector<int> deg(n0);
 		for (auto [u, v] : eg) deg[u]++, deg[v]++;
@@ -1012,7 +996,6 @@ namespace geo
 			int sz = cur.size();
 			nxt[i] = cur[(pos[i ^ 1] + sz - 1) % sz].second;
 		}
-
 		vector<char> vis(m * 2);
 		vector<array<int, 3>> trs;
 		vector<int> f;
@@ -1020,7 +1003,6 @@ namespace geo
 		for (int t = 0; t < m * 2; t++)
 		{
 			if (vis[t]) continue;
-
 			f.clear();
 			int cur = t; bool flg = false;
 			while (1)
@@ -1033,7 +1015,6 @@ namespace geo
 			}
 			int sz = f.size();
 			if (!flg || sz < 3) continue;
-
 			up<T> ss = 0;
 			for (int i = 0; i < sz; i++)
 			{
@@ -1046,7 +1027,6 @@ namespace geo
 				if (sgn((a[f[i]] - a[f[0]]) * (a[f[i + 1]] - a[f[0]])) > 0)
 					trs.push_back({f[0], f[i], f[i + 1]});
 		}
-
 		return trs;
 	}
 	struct union_set
@@ -1107,7 +1087,6 @@ namespace geo
 		if (!n) return { };
 		if (n == 1) return {0};
 		if (n == 2) return {1, 0};
-
 		auto d2 = [&](const vec<ll> &a, const vec<ll> &b) -> lll {
 			lll x = (lll)a.x - b.x, y = (lll)a.y - b.y;
 			return x * x + y * y;
@@ -1118,7 +1097,6 @@ namespace geo
 			lll t = x * v - y * u;
 			return t < 0 ? -t : t;
 		};
-
 		// 旋转卡壳找一条直径
 		int A = 0, B = 1, j = 1;
 		lll best = d2(p[A], p[B]);
@@ -1136,16 +1114,13 @@ namespace geo
 			if (area(i, ni, nj) == area(i, ni, j))
 				upd(i, nj), upd(ni, nj);
 		}
-
 		// 将 A 旋转到 0，两条凸链是 [0,m] 和 [m,n]
 		int m = (B - A + n) % n;
 		vector<vec<ll>> q(n + 1);
 		for (int i = 0; i < n; i++) q[i] = p[(A + i) % n];
 		q[n] = q[0];
-
 		vector<int> opt(n, -1), ans(n, -1);
 		ans[0] = m; ans[m] = 0;
-
 		function<void(const vector<int> &, const vector<int> &)> smawk =
 			[&](const vector<int> &rows, const vector<int> &cols) {
 			if (rows.empty()) return;
@@ -1159,12 +1134,10 @@ namespace geo
 				if (keep.size() < rows.size())
 					keep.push_back(col);
 			}
-
 			vector<int> odd;
 			for (int i = 1; i < (int)rows.size(); i += 2)
 				odd.push_back(rows[i]);
 			smawk(odd, keep);
-
 			int lo = 0, up = 0;
 			for (int i = 0; i < (int)rows.size(); i += 2)
 			{
@@ -1183,7 +1156,6 @@ namespace geo
 				lo = pos;
 			}
 		};
-
 		auto solve = [&](int rl, int rr, int cl, int cr) {
 			if (rl > rr) return;
 			vector<int> rows(rr - rl + 1), cols(cr - cl + 1);
@@ -1192,10 +1164,8 @@ namespace geo
 			smawk(rows, cols);
 			for (int i : rows) ans[i] = opt[i] % n;
 		};
-
 		solve(1, m - 1, m, n);
 		solve(m + 1, n - 1, 0, m);
-
 		vector<int> res(n);
 		for (int i = 0; i < n; i++)
 			res[(A + i) % n] = (A + ans[i]) % n;
