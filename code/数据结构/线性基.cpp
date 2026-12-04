@@ -70,6 +70,7 @@ template<class T, int M = sizeof(T) * 8> struct base//线性基
 	}
 	base &operator|=(const base &o)//合并线性基
 	{
+		if (this == &o) return num *= 2, *this;
 		int t = num;
 		for (T x : o.a) if (x) insert(x);
 		num = t + o.num;
@@ -161,4 +162,3 @@ template<class T = ll, int M = sizeof(T) * 8> struct rangebase//[0,...)
 		return res;
 	}
 };
-

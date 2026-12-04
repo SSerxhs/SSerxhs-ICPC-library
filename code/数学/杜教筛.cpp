@@ -1,6 +1,6 @@
 namespace du_seive
 {
-	using ui = unsigned int;
+	using ui = unsigned;
 	using ull = unsigned long long;
 	unordered_map<ull, ui> mp;
 	const int N = 1e7 + 2;

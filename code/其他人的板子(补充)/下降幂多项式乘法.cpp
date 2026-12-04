@@ -1,7 +1,7 @@
 #include<cstdio>
 #include<algorithm>
 const int N = 524288, md = 998244353, g3 = (md + 1) / 3;
-typedef long long LL;
+using LL = long long;
 int n, m, A[N], B[N], fac[N], iv[N], rev[N], C[N], g[20][N], lim, M;
 int pow(int a, int b) {
     int ret = 1;

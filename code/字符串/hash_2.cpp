@@ -1,6 +1,6 @@
 namespace sh
 {
-	using ui = unsigned int;
+	using ui = unsigned;
 	using ull = unsigned long long;
 	const int N = 1e6 + 5;
 	const ui p1 = 2'034'452'107, p2 = 2'013'074'419;

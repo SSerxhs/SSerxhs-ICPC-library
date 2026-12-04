@@ -46,7 +46,7 @@ language=c++,
 
 \maketitle
 
-\centerline{ver: 3.13.3}
+\centerline{ver: 3.14.1}
 
 \tableofcontents
 
@@ -1100,6 +1100,46 @@ $O(n\log n)$，$O(n)$。
 \end{itemize}
 
 \lstinputlisting{code/图论/树上问题/带子树的 LCT.cpp}
+
+\subsubsection{Top Tree}
+
+在线动态森林，点标号 $[0,n)$，维护点权。支持连边、断边、连通性，单点、树链、子树、连通块的加与求和；\verb|get(u)| 查询点权，\verb|size(u)| 查询连通块大小。各操作均摊 $O(\log n)$，空间 $O(n)$，实例内一次分配 $2n-1$ 个簇节点并回收边节点。
+
+\verb|link(u,v)| 在同点或已连通时返回 \verb|false|，\verb|cut(u,v)| 在边不存在时返回 \verb|false|。树链接口要求两端连通，包含两端；子树接口的 \verb|(u,p)| 必须为边，表示断开这条边后 $u$ 一侧的所有点。默认点权类型为 \verb|ll|，也可使用支持加法及乘整数的模数类型。
+
+\begin{lstlisting}
+top_tree::tree<> t(a); //a至少有3个点
+t.link(0, 1); t.link(1, 2);
+t.add_path(0, 2, 3);
+cout << t.fold_path(0, 2) << '\n';
+t.add_subtree(2, 1, 5);
+cout << t.fold_subtree(2, 1) << '\n';
+t.add_all(0, 7);
+cout << t.fold(0) << '\n';
+t.cut(1, 2);
+\end{lstlisting}
+
+\lstinputlisting{code/图论/树上问题/Top Tree.cpp}
+
+\subsubsection{离线动态连通性（Anti-Monopoly Tree）}
+
+无向图，点标号 $[0,n)$，支持加边、删边、单点加、连通块加与连通块和。同一无向边不能重复存在；先记录全部操作，再调用一次 \verb|solve|。默认点权类型为 \verb|ll|，也可使用支持加减及乘整数的模数类型。
+
+每个基础操作均摊 $O(\log n)$，共 $q$ 次操作时空间 $O(n+q)$。
+
+\verb|query| 记录回调，按操作顺序执行；局部参数用值捕获。\verb|amt| 的 \verb|parent| 是内部表示树，不是原图拓扑，不能直接用它删除原图边。树的子树操作可将父边临时删掉，处理所在连通块后再连回。
+
+\begin{lstlisting}
+dynamic_connectivity::graph<> g;
+g.link(u, v);
+g.query([u, x](auto &t) { t.add_all(u, x); });
+g.query([u](auto &t) { cout << t.fold(u) << '\n'; });
+g.cut(u, v);
+dynamic_connectivity::amt<> t(a);
+g.solve(t);
+\end{lstlisting}
+
+\lstinputlisting{code/图论/离线动态连通性.cpp}
 
 \subsubsection{动态 dp（全局平衡二叉树）}
 

@@ -3,7 +3,7 @@ using namespace std;
 namespace StoerWagner
 {
 	const int N = 602;//点数
-	typedef int T;//边权和
+	using T = int;//边权和
 	T e[N][N], w[N];
 	int ed[N], p[N], f[N];//f 仅输出方案用
 	int getf(int u) { return f[u] == u ? u : f[u] = getf(f[u]); }

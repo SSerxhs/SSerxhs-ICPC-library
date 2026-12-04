@@ -24,6 +24,21 @@ template<class T> struct dynamic_convex // 下凸壳
 		}
 	};
 	set<Q, Cmp> s;
+	dynamic_convex() = default;
+	dynamic_convex(const dynamic_convex &o) { *this = o; }
+	dynamic_convex &operator=(const dynamic_convex &o)
+	{
+		if (this == &o) return *this;
+		s = o.s;
+		for (auto it = s.begin(); it != s.end(); it++)
+		{
+			auto jt = next(it);
+			it->r = jt == s.end() ? nullptr : &*jt;
+		}
+		return *this;
+	}
+	dynamic_convex(dynamic_convex &&) = default;
+	dynamic_convex &operator=(dynamic_convex &&) = default;
 	void check(auto it)
 	{
 		decltype(it) jt, kt;
@@ -122,6 +137,23 @@ struct convex
 {
 	set<Q> s;
 	ll tagx = 0, tagy = 0;
+	convex() = default;
+	convex(const convex &o) { *this = o; }
+	convex &operator=(const convex &o)
+	{
+		if (this == &o) return *this;
+		s = o.s; tagx = o.tagx; tagy = o.tagy;
+		for (auto it = s.begin(); it != s.end(); it++) it->r = next(it);
+		return *this;
+	}
+	convex(convex &&o) noexcept { *this = move(o); }
+	convex &operator=(convex &&o) noexcept
+	{
+		if (this == &o) return *this;
+		s = move(o.s); tagx = o.tagx; tagy = o.tagy;
+		if (!s.empty()) prev(s.end())->r = s.end();
+		return *this;
+	}
 	void check(auto it)
 	{
 		decltype(it) jt, kt;

@@ -107,7 +107,7 @@ namespace geo
 		int s = sgn(m.d * n.d);
 		return s ? s > 0 : m.d * m.o < n.d * n.o;
 	}
-	tmpl bool operator==(const line<T> &m, const line<T> &n) { return sgn(m.d - n.d) == 0 && sgn((m.o - n.o) * m.d) == 0; }
+	tmpl bool operator==(const line<T> &m, const line<T> &n) { return sgn(m.d * n.d) == 0 && sgn((m.o - n.o) * m.d) == 0; }
 	tmpl ostream &operator<<(ostream &cout, const line<T> &o) { return cout << '(' << o.d.x << "k + " << o.o.x << " , " << o.d.y << "k + " << o.o.y << ")"; }
 	tmpl vec<db> intersect(const line<T> &m, const line<T> &n)
 	{
@@ -689,11 +689,12 @@ namespace geo
 		line l1(b[i], b[i] + d), l2(b[j], b[j] + rd), l3(b[k], b[k] + d), l4(b[l], b[l] + rd);
 		return {intersect(l1, l2), intersect(l2, l3), intersect(l3, l4), intersect(l4, l1)};
 	}
+	// 直线包络要求 d.x>0：convex_down 取 max y，convex_up 取 min y，活动段从左到右。
 	tmpl vector<line<T>> convex_up(vector<line<T>> a)
 	{
-		for (auto &t : a) t.d.y = -t.d.y;
+		for (auto &t : a) t.o.y = -t.o.y, t.d.y = -t.d.y;
 		a = convex_down(a);
-		for (auto &t : a) t.d.y = -t.d.y;
+		for (auto &t : a) t.o.y = -t.o.y, t.d.y = -t.d.y;
 		return a;
 	}
 	tmpl vector<line<T>> convex_down(vector<line<T>> a)
@@ -1080,7 +1081,7 @@ namespace geo
 		for (auto [z, x, y] : eg) if (s.merge(x, y)) ans.push_back({x, y});
 		return ans;
 	}
-	vector<int> furthest_vertices(const convex<ll> &c)//每个凸包顶点的最远顶点下标，O(n)
+	vector<int> furthest_vertices(const convex<ll> &c)//凸包版：返回 c.p 中的最远顶点下标，并列任取，O(n)
 	{
 		const auto &p = c.p;
 		int n = p.size();
@@ -1170,6 +1171,261 @@ namespace geo
 		for (int i = 0; i < n; i++)
 			res[(A + i) % n] = (A + ans[i]) % n;
 		return res;
+	}
+	namespace furthest_detail
+	{
+		using ull = unsigned long long;
+		using u128 = __uint128_t;
+		array<ull, 5> product(array<ull, 5> a)
+		{
+			array<ull, 5> r{1, 0, 0, 0, 0};
+			for (ull f : a)
+			{
+				u128 carry = 0;
+				for (ull &v : r)
+				{
+					u128 z = (u128)v * f + carry;
+					v = (ull)z;
+					carry = z >> 64;
+				}
+			}
+			return r;
+		}
+		struct ear
+		{
+			int a, b, c;
+			array<ull, 4> f; // 三条边长平方、叉积绝对值
+			bool operator<(const ear &o) const
+			{
+				// R²=ab²*bc²*ca²/(4*cross²)，精确比较需要至多 320 位
+				auto x = product({f[0], f[1], f[2], o.f[3], o.f[3]});
+				auto y = product({o.f[0], o.f[1], o.f[2], f[3], f[3]});
+				for (int i = 4; i >= 0; i--) if (x[i] != y[i]) return x[i] < y[i];
+				return false;
+			}
+		};
+		vector<array<int, 3>> triangulate(const vector<vec<ll>> &p)
+		{
+			int n = p.size();
+			vector<int> pre(n), nxt(n);
+			priority_queue<ear> q;
+			auto d2 = [&](int a, int b) -> ull {
+				lll x = (lll)p[a].x - p[b].x, y = (lll)p[a].y - p[b].y;
+				return x * x + y * y;
+			};
+			auto push = [&](int b) {
+				int a = pre[b], c = nxt[b];
+				lll x = (lll)p[b].x - p[a].x, y = (lll)p[b].y - p[a].y;
+				lll u = (lll)p[c].x - p[a].x, v = (lll)p[c].y - p[a].y;
+				lll cross = x * v - y * u;
+				q.push({a, b, c, {d2(a, b), d2(b, c), d2(c, a), (ull)(cross < 0 ? -cross : cross)}});
+			};
+			for (int i = 0; i < n; i++) pre[i] = (i + n - 1) % n, nxt[i] = (i + 1) % n;
+			for (int i = 0; i < n; i++) push(i);
+			vector<array<int, 3>> tr;
+			// 最大半径耳的外接圆包含整个凸包，删耳得到最远 Delaunay 剖分
+			for (int left = n; left > 3; left--)
+			{
+				while (pre[q.top().b] != q.top().a || nxt[q.top().b] != q.top().c) q.pop();
+				auto [a, b, c, f] = q.top(); q.pop();
+				tr.push_back({a, b, c});
+				nxt[a] = c; pre[c] = a; pre[b] = -1;
+				push(a); push(c);
+			}
+			int a = 0;
+			while (pre[a] == -1) a++;
+			tr.push_back({a, nxt[a], nxt[nxt[a]]});
+			return tr;
+		}
+		struct rational
+		{
+			lll num, den;
+		};
+		inline int compare(rational a, rational b)
+		{
+			int sa = (a.num > 0) - (a.num < 0), sb = (b.num > 0) - (b.num < 0);
+			if (sa != sb) return sa < sb ? -1 : 1;
+			if (!sa) return 0;
+			u128 an = a.num < 0 ? -a.num : a.num, ad = a.den;
+			u128 bn = b.num < 0 ? -b.num : b.num, bd = b.den;
+			int direction = sa;
+			while (true)
+			{
+				u128 aq = an / ad, bq = bn / bd;
+				if (aq != bq) return (aq < bq ? -1 : 1) * direction;
+				an %= ad, bn %= bd;
+				if (!an || !bn) return ((an > 0) - (bn > 0)) * direction;
+				swap(an, ad), swap(bn, bd);
+				direction = -direction;
+			}
+		}
+		inline int linear(lll u, lll v, rational x)//sign(u-v*x)，以连分数比较避免交叉乘溢出
+		{
+			if (!v) return (u > 0) - (u < 0);
+			int sign = v > 0 ? 1 : -1;
+			if (v < 0) u = -u, v = -v;
+			return sign * compare({u, v}, x);
+		}
+		struct edge
+		{
+			lll a, b, c; // 垂直平分线 a*x+b*y=c，b>0
+			int upper;   // 线上方的最远点
+		};
+		struct query_y { ll y; };
+		struct order
+		{
+			using is_transparent = void;
+			const vector<edge> *e;
+			const rational *x;
+			bool operator()(int i, int j) const
+			{
+				const auto &u = (*e)[i], &v = (*e)[j];
+				lll U = u.c * v.b - v.c * u.b, V = u.a * v.b - v.a * u.b;
+				int c = linear(U, V, *x);
+				if (c) return c < 0;
+				return V != 0 ? V > 0 : i < j;
+			}
+			bool operator()(query_y q, int i) const
+			{
+				const auto &v = (*e)[i];
+				return linear(v.c - v.b * q.y, v.a, *x) > 0;
+			}
+			bool operator()(int i, query_y q) const
+			{
+				const auto &v = (*e)[i];
+				return linear(v.c - v.b * q.y, v.a, *x) < 0;
+			}
+		};
+		// 严格逆时针凸包的最远点 Voronoi 图，离线扫描所有询问
+		vector<int> sweep(const vector<vec<ll>> &p, const vector<array<int, 3>> &tr, const vector<vec<ll>> &q)
+		{
+			const int h = (int)p.size();
+			assert(h >= 3);
+			auto norm = [&](int i) { return (lll)p[i].x * p[i].x + (lll)p[i].y * p[i].y; };
+			vector<rational> center(tr.size());
+			map<pair<int, int>, array<int, 2>> incident;
+			for (int i = 0; i < (int)tr.size(); ++i)
+			{
+				auto [a, b, c] = tr[i];
+				lll bx = (lll)p[b].x - p[a].x, by = (lll)p[b].y - p[a].y;
+				lll cx = (lll)p[c].x - p[a].x, cy = (lll)p[c].y - p[a].y;
+				lll den = 2 * (bx * cy - by * cx);
+				lll num = (bx * bx + by * by) * cy - (cx * cx + cy * cy) * by + p[a].x * den;
+				if (den < 0) den = -den, num = -num;
+				center[i] = {num, den};
+				for (auto [u, v] : {pair{a, b}, pair{b, c}, pair{c, a}})
+				{
+					if (u > v) swap(u, v);
+					auto [it, fresh] = incident.try_emplace({u, v}, array{i, -1});
+					if (!fresh) it->second[1] = i;
+				}
+			}
+			struct event { rational x; int kind, id; }; // 结束=0，开始=1，询问=2
+			vector<event> events;
+			vector<edge> edges;
+			vector<int> initial;
+			auto make = [&](int a, int b) {
+				lll A = 2 * ((lll)p[b].x - p[a].x);
+				lll B = 2 * ((lll)p[b].y - p[a].y), C = norm(b) - norm(a);
+				int upper = p[a].y < p[b].y ? a : b;
+				if (B < 0) A = -A, B = -B, C = -C;
+				edges.push_back({A, B, C, upper});
+				return (int)edges.size() - 1;
+			};
+			for (auto [sites, ids] : incident)
+			{
+				auto [a, b] = sites;
+				if (p[a].y == p[b].y) continue; // 竖直 Voronoi 边取右极限即可
+				if (ids[1] != -1)
+				{
+					rational l = center[ids[0]], r = center[ids[1]];
+					int cmp = compare(l, r);
+					if (!cmp) continue; // 外心横坐标相同
+					if (cmp > 0) swap(l, r);
+					int id = make(a, b);
+					events.push_back({l, 1, id});
+					events.push_back({r, 0, id});
+				}
+				else
+				{
+					if ((a + 1) % h != b) swap(a, b);
+					assert((a + 1) % h == b);
+					int id = make(a, b);
+					rational x = center[ids[0]];
+					if (p[a].y < p[b].y)
+					{
+						initial.push_back(id); // 左法向指向横坐标负方向
+						events.push_back({x, 0, id});
+					}
+					else events.push_back({x, 1, id});
+				}
+			}
+			for (int i = 0; i < (int)q.size(); ++i) events.push_back({{q[i].x, 1}, 2, i});
+			if (events.empty()) return {};
+			sort(events.begin(), events.end(), [](const event &a, const event &b) {
+				int c = compare(a.x, b.x);
+				return c != 0 ? c < 0 : tie(a.kind, a.id) < tie(b.kind, b.id);
+			});
+			rational x = events.front().x;
+			x.num -= x.den;
+			set<int, order> active(order{&edges, &x});
+			vector<decltype(active)::iterator> position(edges.size());
+			for (int i : initial) position[i] = active.insert(i).first;
+			ll max_y = p[0].y;
+			for (auto a : p) max_y = max(max_y, a.y);
+			vector<int> bottom;
+			for (int i = 0; i < h; ++i) if (p[i].y == max_y) bottom.push_back(i);
+			auto distance = [&](int i, int j) {
+				lll dx = (lll)q[i].x - p[j].x, dy = (lll)q[i].y - p[j].y;
+				return dx * dx + dy * dy;
+			};
+			vector<int> answer(q.size());
+			for (int l = 0, r; l < (int)events.size(); l = r)
+			{
+				for (r = l + 1; r < (int)events.size() && compare(events[l].x, events[r].x) == 0; ++r) {}
+				// 先在旧横坐标删除结束的边；保留边不会在事件处交叉
+				for (int i = l; i < r; ++i) if (events[i].kind == 0) active.erase(position[events[i].id]);
+				x = events[l].x;
+				for (int i = l; i < r; ++i) if (events[i].kind == 1) position[events[i].id] = active.insert(events[i].id).first;
+				for (int i = l; i < r; ++i) if (events[i].kind == 2)
+				{
+					int j = events[i].id;
+					auto it = active.upper_bound(query_y{q[j].y});
+					if (it != active.begin()) answer[j] = edges[*prev(it)].upper;
+					else
+					{
+						answer[j] = bottom[0];
+						for (int v : bottom) if (distance(j, v) > distance(j, answer[j])) answer[j] = v;
+					}
+				}
+			}
+			return answer;
+		}
+	}
+	vector<int> furthest_vertices(const polygon<ll> &s)//普通版：原输入下标，并列任取；|坐标|<=1e9，O(n log n)
+	{
+		const auto &p = s.p;
+		int n = p.size();
+		if (!n) return { };
+		convex<ll> c(p);
+		int h = c.p.size();
+		map<pair<ll, ll>, int> id;
+		for (int i = 0; i < n; i++) id.emplace(pair{p[i].x, p[i].y}, i);
+		vector<int> idx(h), ans(n);
+		for (int i = 0; i < h; i++) idx[i] = id.at({c.p[i].x, c.p[i].y});
+		if (h <= 2)
+		{
+			auto d2 = [&](int i, int j) -> lll {
+				lll x = (lll)p[i].x - c.p[j].x, y = (lll)p[i].y - c.p[j].y;
+				return x * x + y * y;
+			};
+			for (int i = 0; i < n; i++) ans[i] = idx[h == 2 && d2(i, 1) > d2(i, 0)];
+			return ans;
+		}
+		auto tr = furthest_detail::triangulate(c.p);
+		ans = furthest_detail::sweep(c.p, tr, p);
+		for (int &i : ans) i = idx[i];
+		return ans;
 	}
 #undef tmpl
 }

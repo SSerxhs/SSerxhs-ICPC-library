@@ -3,7 +3,7 @@ namespace sgt
 #define ask_kth
 	int L = 0, R = 1e9;
 	void set_bound(int l, int r) { L = l; R = r; }
-	typedef ll info;
+	using info = ll;
 	const info E = 0;//找不到会返回 E
 	const int N = 8e6 + 5;
 #define lc(x) (a[x].lc)
@@ -157,4 +157,4 @@ namespace sgt
 #undef rc
 #undef s
 }
-typedef sgt::set tree;
+using tree = sgt::set;

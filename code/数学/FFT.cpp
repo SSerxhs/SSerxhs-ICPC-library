@@ -1,7 +1,7 @@
 namespace FFT
 {
 #define all(x) (x).begin(),(x).end()
-	typedef double db;
+	using db = double;
 	const int N = 1 << 21;
 	const db pi = 3.14159265358979323846;
 	struct comp
@@ -107,7 +107,7 @@ namespace FFT
 		{
 			x = a.a[i]; y = b.a[i];
 			a.a[i] = (x + y) * .5;
-			b.a[i] = (y - x) * .5 * I;
+			b.a[i] = (x - y) * .5 * I;
 		}
 	}
 }

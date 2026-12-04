@@ -1,8 +1,8 @@
 #define popcount __builtin_popcount
 using namespace std;
-typedef long long ll;
+using ll = long long;
 //using ll=__int128_t;
-typedef pair<ll, int> P;
+using P = pair<ll, int>;
 ll gcd(ll a, ll b) {
 	if (b == 0) return a;
 	return gcd(b, a % b);

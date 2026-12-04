@@ -24,6 +24,7 @@ ll steiner(int n, const vector<tuple<int, int, ll>> &eg, vector<int> id)//[0,n)
 	}
 	return *min_element(all(f.back()));
 }
+// 边权非负；只求费用用 steiner，无需恢复边。
 pair<ll, vector<int>> steiner_construct(int n, const vector<tuple<int, int, ll>> &eg, vector<int> id)//[0,n)
 {
 	using pa = pair<ll, int>;
@@ -72,7 +73,21 @@ pair<ll, vector<int>> steiner_construct(int n, const vector<tuple<int, int, ll>>
 	};
 	dfs(dfs, S, u);
 	sort(all(chosen));
-	return {f[S][u], chosen};
+	// 严格正权时重复或环会违反最优性；零权边仍需并查集去重、去环。
+	vector<int> fa(n, -1), tree;
+	auto getf = [&](auto &&getf, int x) -> int {
+		return fa[x] < 0 ? x : fa[x] = getf(getf, fa[x]);
+	};
+	for (int eid : chosen)
+	{
+		auto [x, y, w] = eg[eid];
+		x = getf(getf, x); y = getf(getf, y);
+		if (x == y) continue;
+		if (fa[x] > fa[y]) swap(x, y);
+		fa[x] += fa[y]; fa[y] = x;
+		tree.push_back(eid);
+	}
+	return {f[S][u], tree};
 }
 int main()
 {

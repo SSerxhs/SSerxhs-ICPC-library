@@ -113,19 +113,21 @@ bool have(int u, int v) { return dfn[u] <= dfn[v] && dfn[v] < dfn[u] + siz[u]; }
 chain operator&(chain a, chain b)
 {
 	if (!a.u || !b.u) return { };
-	if (dep[a.w] > dep[b.w]) swap(a, b);
-	auto [u1, v1, w1] = a;
-	auto [u2, v2, w2] = b;
-	if (have(w1, w2) && (have(w2, u1) || have(w2, v1)))
+	// 交路径的端点一定在四端点或四个交叉 LCA 中。
+	int candidate[] = {a.u, a.v, b.u, b.v,
+		lca(a.u, b.u), lca(a.u, b.v), lca(a.v, b.u), lca(a.v, b.v)};
+	int da = dis(a.u, a.v), db = dis(b.u, b.v);
+	int p[8], cnt = 0;
+	for (int x : candidate)
+		if (dis(a.u, x) + dis(x, a.v) == da && dis(b.u, x) + dis(x, b.v) == db)
+			p[cnt++] = x;
+	if (!cnt) return { };
+	int u = p[0], v = p[0], best = 0;
+	for (int i = 0; i < cnt; i++) for (int j = 0; j < i; j++)
 	{
-		if (w1 == w2)
-			return {deeper(lca(u1, v1), lca(u1, v2)),
-			deeper(lca(u2, v1), lca(u2, v2))};
-		int w = lca(u1, v1);
-		if (w == w2) return {w2, lca(u2, v2), w2};
-		if (w == w1) return {w2, deeper(lca(u2, v1), lca(u2, v2)), w2};
-		return {w2, w, w2};
+		int d = dis(p[i], p[j]);
+		if (d > best) best = d, u = p[i], v = p[j];
 	}
-	return { };
+	return {u, v};
 }
 

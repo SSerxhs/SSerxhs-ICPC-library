@@ -24,7 +24,9 @@ bool steep(ll x, vec a) { return (lll)N * a.x <= (lll)x * x * a.y; }
 
 lll Solve() {
 	len = 0;
-	ll cbr = cbrt(N), sqr = sqrt(N);
+	ll cbr = cbrt(N), sqr = sqrtl(N);
+	while ((lll)(sqr + 1) * (sqr + 1) <= N) ++sqr;
+	while ((lll)sqr * sqr > N) --sqr;
 	P.x = N / sqr, P.y = sqr + 1;
 	lll ans = 0;
 	stk[++len] = vec(1, 0); stk[++len] = vec(1, 1);

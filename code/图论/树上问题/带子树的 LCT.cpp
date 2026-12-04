@@ -2,9 +2,9 @@ template<class info> struct lct
 {
 	int n;
 	vector<info> sum, sum_rev, val, sum_oth;
-	vector<int> f, lz;
+	vector<int> f, lz, st;
 	vector<array<int, 2>> c;
-	lct(int _n, const info &o) :n(_n + 1), sum(n, o), sum_rev(n, o), val(n, o), sum_oth(n, o), f(n), lz(n), c(n) { }
+	lct(int _n, const info &o) :n(_n + 1), sum(n, o), sum_rev(n, o), val(n, o), sum_oth(n, o), f(n), lz(n), st(n), c(n) { }
 	bool nroot(int x) const
 	{
 		return c[f[x]][0] == x || c[f[x]][1] == x;
@@ -46,7 +46,6 @@ template<class info> struct lct
 	}
 	void splay(int x)
 	{
-		static vector<int> st(n);
 		int y, tp;
 		st[tp = 1] = y = x;
 		while (nroot(y)) st[++tp] = y = f[y];

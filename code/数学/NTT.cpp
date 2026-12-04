@@ -285,7 +285,7 @@ namespace NTT
 		}
 		return r;
 	}//5e5 200ms, inv(1 6 3 4 9)=(1 998244347 33 998244169 1020)
-	Q &operator/=(Q &f, const Q &g) { int n = f.size(); return (f *= ~g) %= n; }
+	Q &operator/=(Q &f, const Q &g) { int n = f.size(); return (f *= ~(g % n)) %= n; }
 	Q operator/(Q f, const Q &g) { return f /= g; }
 	void cdq(Q &f, Q &g, int l, int r)//g_0=1,i*g_i=g_{i-j}*f_j,use for cdq
 	{
@@ -515,7 +515,7 @@ namespace NTT
 			assert(m > 0);
 			Q q(n - m + 1);
 			ull k = b[m], ik = ksm(k, p - 2);
-			for (i = 0; i < m; i++) (b[i] *= ik) %= p;
+			for (i = 0; i <= m; i++) (b[i] *= ik) %= p;
 			for (i = n - m; i >= 0; i--)
 			{
 				q[i] = a[i + m];
@@ -634,6 +634,7 @@ namespace NTT
 	vector<ull> evaluation(const Q &f, const vector<ull> &X)
 	{
 		int m = X.size(), n = f.size() - 1, i, j;
+		if (!m) return { };
 		vector<Q> pro(m * 4 + 4);
 		while (n > 1 && !f[n]) --n;
 		vector<ull> y(m);
@@ -1026,7 +1027,6 @@ namespace NTT
 				--n;
 				for (int i = 0; i <= n; i++) f[i] = (f[i] + f[i + 1] * n) % p;
 			}
-			if (f.size() > cm) f %= cm;
 			return f;
 		};
 		Q f = dfs(n);
@@ -1110,6 +1110,15 @@ namespace NTT
 		for (i = 0; i < n; i++) f[i] = f[i] * fac[i] % p;
 		return vector<ull>(f.begin(), f.begin() + n);
 	}//5e5 180ms
+	Q prefix_sum(Q f)//g(0)=0，g(x+1)-g(x)=f(x)，O(nlogn)
+	{
+		int n = f.size();
+		Q g(n), r(n + 1);
+		for (int i = 0; i < n; i++) f[i] = f[i] * fac[i] % p, g[i] = ifac[i + 1];
+		f ^= ~g;
+		for (int i = 0; i < n; i++) r[i + 1] = f[i] * ifac[i + 1] % p;
+		return r;
+	}
 	vector<ull> Partition(int n)//P(0...n)，拆分数
 	{
 		Q f(++n);
@@ -1205,6 +1214,220 @@ namespace NTT
 		assert(unique(all(res)) == res.end());
 		return res;
 	}//4000 950ms
+	pair<ull, vector<pair<Q, int>>> factor_simple(Q f)//非零多项式在 F_p 上分解；返回首项系数、(首一不可约因子,重数)
+		// 常规 DDF/EDF；固定 p 时期望近二次复杂度，省略对数因子
+	{
+		int n = f.deg();
+		assert(n >= 0);
+		ull leading = f[n];
+		vector<pair<Q, int>> res;
+		if (!n) return {leading, res};
+		f = shrink(f * ksm(leading, p - 2));
+		static mt19937 rnd(chrono::steady_clock::now().time_since_epoch().count());
+		// 同次数分解；d=1 时就是 root 中的随机拆分
+		function<void(Q, int, int)> split = [&](Q f, int d, int k) {
+			int n = f.deg();
+			if (n == d)
+			{
+				res.emplace_back(shrink(f), k);
+				return;
+			}
+			Q g;
+			do
+			{
+				Q a(n);
+				for (int i = 0; i < n; i++) a[i] = rnd() % p;
+				Q t = pow(a, (p - 1) / 2, f), h = t;
+				// h=a^((p^d-1)/2) mod f，无需存下 p^d
+				for (int i = 1; i < d; i++) h = mod(pow(h, p, f) * t, f);
+				g = gcd(h - 1, f);
+			} while (g.deg() <= 0 || g.deg() == n);
+			split(g, d, k); split(div(f, g), d, k);
+		};
+		Q c = gcd(f, der(f)), w = div(f, c);
+		// 平方自由分解；次数小于 p，不会遗留 p 次幂部分
+		for (int k = 1; w.deg() > 0; k++)
+		{
+			Q y = gcd(w, c), z = div(w, y);
+			Q x(2); x[1] = 1;
+			Q h = x;
+			// 按不可约因子次数分组
+			for (int d = 1; 2 * d <= z.deg(); d++)
+			{
+				h = pow(h, p, z);
+				Q g = gcd(z, h - x);
+				if (g.deg() > 0)
+				{
+					split(g, d, k);
+					z = div(z, g); h = mod(h, z);
+				}
+			}
+			if (z.deg() > 0) res.emplace_back(shrink(z), k);
+			w = y; c = div(c, y);
+		}
+		return {leading, res};
+	}
+	pair<ull, vector<pair<Q, int>>> factor(Q f)//同上；缓存模多项式、批量 gcd，重复因子只分解一次
+		// n 为原次数，r 为无重部分次数；固定 p 时分解期望软 O(r^2)，预处理及重数恢复软 O(n)
+	{
+		int n = f.deg();
+		assert(n >= 0);
+		ull leading = f[n];
+		vector<pair<Q, int>> res;
+		if (!n) return {leading, res};
+		f = shrink(f * ksm(leading, p - 2));
+		struct modular
+		{
+			Q f, inverse_fft, f_fft;
+			int n, len;
+			modular(Q z) :f(shrink(move(z))), n(f.deg()), len(cal(2 * n))
+			{
+				if (n <= 16) return;
+				Q r(n);
+				for (int i = 0; i < n; i++) r[i] = f[n - i];
+				inverse_fft = ~r;
+				(inverse_fft %= len).dft();
+				(f_fft = f % len).dft();
+			}
+			Q reduce(Q a) const//仅用于次数 <2n 的多项式
+			{
+				int m = a.deg();
+				if (m < n) return shrink(a);
+				if (n <= 16)
+				{
+					for (int i = m; i >= n; i--)
+					{
+						ull c = a[i];
+						for (int j = 0; j <= n; j++) (a[i - n + j] += (p - c) * f[j]) %= p;
+					}
+					return shrink(a %= cal(n));
+				}
+				int k = m - n + 1;
+				Q q(len);
+				for (int i = 0; i < k; i++) q[i] = a[m - i];
+				q.dft();
+				for (int i = 0; i < len; i++) (q[i] *= inverse_fft[i]) %= p;
+				q.dft();
+				fill(k + all(q), 0);
+				reverse(q.begin(), q.begin() + k);
+				q.dft();
+				for (int i = 0; i < len; i++) (q[i] *= f_fft[i]) %= p;
+				q.dft();
+				(a %= len) -= q;
+				return shrink(a %= cal(n));
+			}
+			Q mul(const Q &a, const Q &b) const { return reduce(a * b); }
+			Q square(const Q &a) const { return reduce(n <= 16 ? a * a : sqr(a)); }
+			Q power(Q a, ull e) const
+			{
+				a = reduce(a);
+				if (p == 998244353 && (e == p || e == (p - 1) / 2))//(p-1)/2=119*2^22
+				{
+					Q b = mul(square(a), a);
+					b = mul(square(b), a);
+					Q c = b;
+					for (int i = 0; i < 4; i++) c = square(c);
+					c = mul(c, b);
+					for (int i = 0; i < 22; i++) c = square(c);
+					return e == p ? mul(square(c), a) : c;
+				}
+				Q r{1};
+				while (e)
+				{
+					if (e & 1) r = mul(r, a);
+					if (e >>= 1) a = square(a);
+				}
+				return r;
+			}
+		};
+		static mt19937 rnd(chrono::steady_clock::now().time_since_epoch().count());
+		function<void(Q, int)> split = [&](Q z, int d) {
+			int n = z.deg();
+			if (n == d)
+			{
+				res.emplace_back(shrink(z), 1);
+				return;
+			}
+			if (n == 2 && d == 1)
+			{
+				ull s = mosqrt((z[1] * z[1] + p * p - 4 * z[0]) % p).value();
+				for (ull v : {s, p - s}) res.emplace_back(Q{(z[1] + v) % p * ((p + 1) / 2) % p, 1}, 1);
+				return;
+			}
+			modular ctx(z);
+			Q g;
+			do
+			{
+				Q a(n);
+				for (int i = 0; i < n; i++) a[i] = rnd() % p;
+				Q t = ctx.power(a, (p - 1) / 2), h = t;
+				for (int i = 1; i < d; i++) h = ctx.mul(ctx.power(h, p), t);
+				g = gcd(h - 1, z);
+			} while (g.deg() <= 0 || g.deg() == n);
+			split(g, d); split(shrink(div(z, g)), d);
+		};
+		Q z = shrink(div(f, gcd(f, der(f)))), x{0, 1}, h = x;
+		int radical_degree = z.deg(), d = 1;
+		while (2 * d <= z.deg())
+		{
+			modular ctx(z);
+			bool changed = false;
+			while (2 * d <= z.deg() && !changed)
+			{
+				int count = min(d <= 8 ? 1 : 8, z.deg() / 2 - d + 1);
+				vector<Q> batch;
+				Q product{1};
+				for (int i = 0; i < count; i++)
+				{
+					h = ctx.power(h, p);
+					batch.push_back(h);
+					product = i ? ctx.mul(product, h - x) : h - x;
+				}
+				if (gcd(z, product).deg() <= 0)
+				{
+					d += count;
+					continue;
+				}
+				for (int i = 0; i < count && 2 * d <= z.deg(); i++, d++)
+				{
+					Q g = gcd(z, batch[i] - x);
+					if (g.deg() <= 0) continue;
+					split(g, d);
+					z = shrink(div(z, g));
+					changed = true;
+				}
+				if (2 * d <= z.deg()) h = mod(h, z);
+			}
+		}
+		if (z.deg() > 0) res.emplace_back(shrink(z), 1);
+		if (radical_degree == n) return {leading, res};
+		int k = res.size();
+		if (k == 1)
+		{
+			res[0].second = n / res[0].first.deg();
+			return {leading, res};
+		}
+		vector<Q> pro(4 * k);
+		function<void(int, int, int)> build = [&](int v, int l, int r) {
+			if (l + 1 == r) { pro[v] = res[l].first; return; }
+			int m = l + r >> 1;
+			build(v * 2, l, m); build(v * 2 + 1, m, r);
+			pro[v] = shrink(pro[v * 2] * pro[v * 2 + 1]);
+		};
+		function<void(int, int, int, Q)> restore = [&](int v, int l, int r, Q f) {
+			if (l + 1 == r) { res[l].second = f.deg() / pro[v].deg(); return; }
+			int m = l + r >> 1;
+			Q a;
+			{
+				modular ctx(f);
+				a = gcd(f, ctx.power(pro[v * 2], f.deg()));
+			}
+			Q b = shrink(div(move(f), a));
+			restore(v * 2, l, m, move(a)); restore(v * 2 + 1, m, r, move(b));
+		};
+		build(1, 0, k); restore(1, 0, k, move(f));
+		return {leading, res};
+	}
 	optional<Q> inverse(Q a, Q m)
 	{
 		Q b = m;
@@ -1258,6 +1481,7 @@ namespace NTT
 			}
 			if (l + 1 == r)
 			{
+				f %= 2;
 				res[r] = f[1];
 				res[l] = (f[0] + f[1] * X[l]) % p;
 				return;
@@ -1299,7 +1523,7 @@ namespace NTT
 		build(1, 0, n - 1);
 		function<Q(int, int, int)> dfs = [&](int x, int l, int r) {
 			if (l == r) return Q(vector<ull>{g[l]});
-			if (l + 1 == r) return Q(vector<ull>{g[l] + g[r] * (p - X[l]) % p, g[r]});
+			if (l + 1 == r) return Q(vector<ull>{(g[l] + g[r] * (p - X[l]) % p) % p, g[r]});
 			int c = x * 2, m = l + r >> 1;
 			return (sum[c] *= dfs(c + 1, m + 1, r)) += dfs(c, l, m);
 		};
@@ -1327,6 +1551,60 @@ namespace NTT
 		for (i = 0; i < m; i++) r[i] = f[i];
 		return r;
 	}//luogu 1e5 131 ms
+	ull count_increasing(vector<int> a, vector<int> b)//[0,n)，非降且 a[i]<=x[i]<b[i]
+	{
+		int n = a.size(), i;
+		if (!n) return 1;
+		for (i = 1; i < n; i++) a[i] = max(a[i], a[i - 1]);
+		for (i = n - 2; i >= 0; i--) b[i] = min(b[i], b[i + 1]);
+		for (i = 0; i < n; i++) if (a[i] >= b[i]) return 0;
+		int s = a[0], m = b.back() - s;
+		assert(cal(2 * max(n + 1, m)) <= N);
+		a.insert(a.begin(), s); b.push_back(b.back());
+		for (i = 0; i <= n; i++) a[i] -= s, b[i] -= s + 1;//格点第 i 列的上下界
+		vector<ull> f(n + 1), g(m);
+		f[0] = 1;
+		function<void(int, int, int, int)> dfs = [&](int x, int y, int w, int h) {
+			if (y + h - 1 < a[x] || y > b[x + w - 1])
+			{
+				fill_n(f.begin() + x, w, 0); fill_n(g.begin() + y, h, 0);
+				return;
+			}
+			if (w == 1 || h == 1 || 1ll * w * h <= 256)
+			{
+				for (int j = y; j < y + h; j++)
+				{
+					ull t = g[j];
+					for (int i = x; i < x + w; i++)
+						f[i] = t = a[i] <= j && j <= b[i] ? (t + f[i]) % p : 0;
+					g[j] = t;
+				}
+				return;
+			}
+			if (y >= a[x + w - 1] && y + h - 1 <= b[x])
+			{
+				Q c(cal(w + h - 1)), u(c.size()), v(c.size());
+				for (int i = 0; i < h; i++) u[i] = g[y + i] * ifac[h - 1 - i] % p;
+				for (int i = 0; i < w; i++) v[i] = f[x + i] * ifac[w - 1 - i] % p;
+				for (int i = 0; i < w + h - 1; i++) c[i] = fac[i];
+				c.dft(); u *= c; v *= c;//循环卷积回绕只影响不取的低位
+				auto get = [&](auto it, int n, int m) {
+					Q u(vector<ull>(it, it + n)), v(n);
+					for (int i = 0; i < n; i++) v[i] = fac[m - 1 + i] * ifac[m - 1] % p * ifac[i] % p;
+					return u * v;
+				};
+				Q s = get(g.begin() + y, h, w), t = get(f.begin() + x, w, h);
+				for (int i = 0; i < w; i++) f[x + i] = (u[h - 1 + i] * ifac[i] + t[i]) % p;
+				for (int i = 0; i < h; i++) g[y + i] = (v[w - 1 + i] * ifac[i] + s[i]) % p;
+				return;
+			}
+			int w0 = w / 2, h0 = h / 2;//f、g 从块的下/左邻界原地更新为上/右界
+			dfs(x, y, w0, h0); dfs(x + w0, y, w - w0, h0);
+			dfs(x, y + h0, w0, h - h0); dfs(x + w0, y + h0, w - w0, h - h0);
+		};
+		dfs(0, 0, n + 1, m);
+		return g.back();
+	}//H=b.back()-a.front()，O((n+H)log²(n+H))，需 cal(2*max(n+1,H))<=N
 }
 using NTT::p;
 using poly = NTT::Q;

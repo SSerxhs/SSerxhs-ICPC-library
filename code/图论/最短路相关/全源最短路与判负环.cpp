@@ -1,8 +1,8 @@
 #include "bits/stdc++.h"
 using namespace std;
-typedef long long ll;
-typedef pair<int, int> pa;
-typedef tuple<int, int, int> tp;
+using ll = long long;
+using pa = pair<int, int>;
+using tp = tuple<int, int, int>;
 const int N = 152;
 const ll inf = 5e8;
 ll dis[N][N];

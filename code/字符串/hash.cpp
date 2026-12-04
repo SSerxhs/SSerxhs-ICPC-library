@@ -42,4 +42,3 @@ namespace sh
 	};
 }
 using sh::str;
-

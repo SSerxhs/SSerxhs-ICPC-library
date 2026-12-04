@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <cstring>
 
-typedef unsigned long long ULL;
+using ULL = unsigned long long;
 
 const int N = 7e4 + 5;
 int n, m, u;
@@ -64,7 +64,7 @@ struct bitset {
     friend bitset operator - (const bitset &lhs, const bitset &rhs) {
         ULL last = 0llu; bitset ret;
         for (int i = 0; i < u; i++) {
-            ULL cur = (lhs.t[i] < rhs.t[i] + last);
+            ULL cur = (lhs.t[i] < rhs.t[i]) || (last && lhs.t[i] == rhs.t[i]);
             ret.t[i] = lhs.t[i] - rhs.t[i] - last;
             last = cur;
         }

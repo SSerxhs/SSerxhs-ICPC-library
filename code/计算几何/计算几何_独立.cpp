@@ -483,6 +483,7 @@ namespace geo
 		return r;
 	}
 	vector<P> upper(vector<P> a){for(P &p:a)p.y=-p.y;a=lower(a);for(P &p:a)p.y=-p.y;return a;}
+	// 直线包络要求 d.x>0：lower 取 max y，upper 取 min y，活动段从左到右。
 	vector<L> lower(vector<L> a)
 	{
 		sort(a.begin(),a.end(),[](L x,L y){int s=sgn(x.d*y.d);return s?s>0:sgn((x.o-y.o)*y.d)>0;});
@@ -495,7 +496,7 @@ namespace geo
 		}
 		return r;
 	}
-	vector<L> upper(vector<L> a){for(L &l:a)l.d.y=-l.d.y;a=lower(a);for(L &l:a)l.d.y=-l.d.y;return a;}
+	vector<L> upper(vector<L> a){for(L &l:a)l.o.y=-l.o.y,l.d.y=-l.d.y;a=lower(a);for(L &l:a)l.o.y=-l.o.y,l.d.y=-l.d.y;return a;}
 	vector<P> pts(const vector<L> &a){vector<P> r;for(int i=1;i<(int)a.size();++i)r.push_back(inter(a[i-1],a[i]));return r;}
 	db find_max(const vector<P> &a,db x,db y)
 	{
@@ -871,12 +872,13 @@ namespace geo
 		sort(a.begin(),a.end());vector<P>r;for(P p:a){while(r.size()>1&&ori(r[r.size()-2],r.back(),p)<=0)r.pop_back();if(r.empty()||r.back().x!=p.x)r.push_back(p);else if(p.y<r.back().y)r.back()=p;}return r;
 	}
 	vector<P> upper(vector<P>a){for(P&p:a)p.y=-p.y;a=lower(a);for(P&p:a)p.y=-p.y;return a;}
+	// 直线包络要求 d.x>0：lower 取 max y，upper 取 min y，活动段从左到右。
 	vector<L> lower(vector<L>a)
 	{
 		sort(a.begin(),a.end(),[](L x,L y){i128 z=x.d*y.d;return z?z>0:(x.o-y.o)*y.d>0;});vector<L>r;
 		for(L l:a){while(!r.empty()&&para(r.back(),l))r.pop_back();while(r.size()>1&&((r.back().o-l.o)*r.back().d)*(l.d*r[r.size()-2].d)-((r[r.size()-2].o-l.o)*r[r.size()-2].d)*(l.d*r.back().d)<=0)r.pop_back();r.push_back(l);}return r;
 	}
-	vector<L> upper(vector<L>a){for(L&l:a)l.d.y=-l.d.y;a=lower(a);for(L&l:a)l.d.y=-l.d.y;return a;}
+	vector<L> upper(vector<L>a){for(L&l:a)l.o.y=-l.o.y,l.d.y=-l.d.y;a=lower(a);for(L&l:a)l.o.y=-l.o.y,l.d.y=-l.d.y;return a;}
 	vector<D::P> pts(const vector<L>&a){vector<D::P>r;for(int i=1;i<(int)a.size();++i)r.push_back(inter(a[i-1],a[i]));return r;}
 	i128 find_max(const vector<P>&a,ll x,ll y)
 	{
@@ -1004,7 +1006,7 @@ namespace geo
 		}
 		L rad(C a,C b)
 		{
-			P d=b.o-a.o;assert(sgn(d.len2()));db c=a.o.len2()-b.o.len2()-a.r*a.r+b.r*b.r;return L(2*d.x,2*d.y,c);
+			P d=b.o-a.o;db z=d.len2();assert(sgn(z));L l;l.o=a.o+d*((z+(a.r-b.r)*(a.r+b.r))/(2*z));l.d=d.rot90();return l;
 		}
 		Conv clip(Conv a,const Conv &b)
 		{
@@ -1105,14 +1107,14 @@ namespace geo
 		}
 		pair<P,P> near(L a,L b)
 		{
-			P w=a.o-b.o;db A=a.d.len2(),B=a.d.dot(b.d),C=b.d.len2(),D=a.d.dot(w),E=b.d.dot(w),z=A*C-B*B;
-			if(!sgn(z)){P q=proj(b,a.o);return{a.o,q};}db x=(B*E-C*D)/z,y=(A*E-B*D)/z;return{a.o+a.d*x,b.o+b.d*y};
+			P w=a.o-b.o,h=cr(a.d,b.d);db z=h.len2();
+			if(!sgn(z)){P q=proj(b,a.o);return{a.o,q};}db x=cr(b.d,w).dot(h)/z,y=cr(a.d,w).dot(h)/z;return{a.o+a.d*x,b.o+b.d*y};
 		}
 		db dis(L a,L b){auto[p,q]=near(a,b);return dis(p,q);}
 		pair<P,P> near(S a,S b)
 		{
-			P u=a.b-a.a,v=b.b-b.a,w=a.a-b.a;db A=u.len2(),B=u.dot(v),C=v.len2(),D=u.dot(w),E=v.dot(w),x=0,y=0,z=A*C-B*B;
-			if(!sgn(A)&&!sgn(C))return{a.a,b.a};if(!sgn(A))y=clamp(E/C,0.L,1.L);else if(!sgn(C))x=clamp(-D/A,0.L,1.L);else{x=sgn(z)?clamp((B*E-C*D)/z,0.L,1.L):0;y=(B*x+E)/C;if(y<0)y=0,x=clamp(-D/A,0.L,1.L);else if(y>1)y=1,x=clamp((B-D)/A,0.L,1.L);}return{a.a+u*x,b.a+v*y};
+			P u=a.b-a.a,v=b.b-b.a,w=a.a-b.a,h=cr(u,v);db A=u.len2(),C=v.len2(),D=u.dot(w),E=v.dot(w),x=0,y=0,z=h.len2();
+			if(!sgn(A)&&!sgn(C))return{a.a,b.a};if(!sgn(A))y=clamp(E/C,0.L,1.L);else if(!sgn(C))x=clamp(-D/A,0.L,1.L);else{x=sgn(z)?clamp(cr(v,w).dot(h)/z,0.L,1.L):0;y=v.dot(w+u*x)/C;if(y<0)y=0,x=clamp(-D/A,0.L,1.L);else if(y>1)y=1,x=clamp(u.dot(v-w)/A,0.L,1.L);}return{a.a+u*x,b.a+v*y};
 		}
 		db dis(S a,S b){auto[p,q]=near(a,b);return dis(p,q);}
 		db area(P a,P b,P c){return cr(b-a,c-a).len()/2;}db vol6(P a,P b,P c,P d){return mix(b-a,c-a,d-a);}db vol(P a,P b,P c,P d){return fabsl(vol6(a,b,c,d))/6;}

@@ -1,7 +1,7 @@
 #include"bits/stdc++.h"
 using namespace std;
-typedef long long ll;
-typedef double db;
+using ll = long long;
+using db = double;
 int read() {
 	int res = 0;
 	char c = getchar(), f = 1;

@@ -14,7 +14,7 @@ namespace chtholly_tree
 	class odt : public set<node>
 	{
 	public:
-		typedef odt::iterator iter;
+		using iter = odt::iterator;
 		iter split(int x)
 		{
 			iter it = lower_bound({x});
@@ -40,7 +40,7 @@ namespace chtholly_tree
 	};
 }
 using chtholly_tree::node, chtholly_tree::odt;
-typedef odt::iterator iter;
+using iter = odt::iterator;
 int main()
 {
 	odt s;

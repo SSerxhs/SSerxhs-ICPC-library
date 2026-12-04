@@ -1,6 +1,6 @@
 #include "bits/stdc++.h"
 using namespace std;
-typedef long long ll;
+using ll = long long;
 #define all(x) (x).begin(),(x).end()
 const int N = 1.4e5, M = 1e6 + 2;
 int a[N], ans[N], bel[N], cnt[M], sum, z, y, cur;

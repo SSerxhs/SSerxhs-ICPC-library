@@ -26,12 +26,12 @@ namespace noshi91 {
 
         namespace wavelet_matrix_impl {
 
-            using uint = unsigned int;
+            using ui = unsigned;
             using ll = long long;
 
-            static constexpr int w = CHAR_BIT * sizeof(uint);
+            static constexpr int w = CHAR_BIT * sizeof(ui);
 
-            int popcount(uint x) {
+            int popcount(ui x) {
 #ifdef __GNUC__
                 return __builtin_popcount(x);
 #else
@@ -46,7 +46,7 @@ namespace noshi91 {
             class bit_vector {
                 class node_type {
                 public:
-                    uint bit;
+                    ui bit;
                     int sum;
 
                     node_type() : bit(0), sum(0) { }
@@ -55,10 +55,10 @@ namespace noshi91 {
                 std::vector<node_type> v;
 
             public:
-                bit_vector(const uint n) : v(n / w + 1) { }
+                bit_vector(const ui n) : v(n / w + 1) { }
 
-                void set(const uint i) {
-                    v[i / w].bit |= uint(1) << (i % w); // fix by codex
+                void set(const ui i) {
+                    v[i / w].bit |= ui(1) << (i % w); // fix by codex
                     v[i / w].sum += 1;
                 }
 
@@ -68,8 +68,8 @@ namespace noshi91 {
                     }
                 }
 
-                int rank(const uint i) const {
-                    return v[i / w].sum - popcount(v[i / w].bit & ~uint(0) << i % w);
+                int rank(const ui i) const {
+                    return v[i / w].sum - popcount(v[i / w].bit & ~ui(0) << i % w);
                 }
 
                 int one() const { return v.back().sum; }

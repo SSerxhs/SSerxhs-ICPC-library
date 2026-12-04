@@ -10,7 +10,7 @@
 #define N 262210
 #define re register
 #define gc pa==pb&&(pb=(pa=buf)+fread(buf,1,100000,stdin),pa==pb)?EOF:*pa++
-typedef long long ll;
+using ll = long long;
 static char buf[100000], *pa(buf), *pb(buf);
 static char pbuf[3000000], *pp(pbuf), st[15];
 int read() {
@@ -55,6 +55,7 @@ int getLen(re int t) {
 
 int lmt(1), r[N], w[N];
 void init(re int n) {
+    lmt = 1;
     re int l(0);
     while (lmt <= n)
         lmt <<= 1, ++l;
@@ -100,6 +101,7 @@ void getInv(int *a, int *b, int deg) {
         static int tmp[N];
         getInv(a, b, (deg + 1) >> 1);
         re int l(getLen(deg << 1));
+        std::fill(b + ((deg + 1) >> 1), b + l, 0);
         for (re int i(0); i < l; ++i)
             tmp[i] = i < deg ? a[i] : 0;
         DFT(tmp, l), DFT(b, l);
@@ -151,12 +153,41 @@ void getComp(int *a, int *b, int k, int m, int &n, int *c, int *d) {
     }
 }
 
-void getComp(int *a, int *b, int *c, int deg) {
+void getLn(int *a, int *b, int deg) { // a[0] = 1
+    static int ri[N], tmp[N];
+    int l = getLen(deg << 1);
+    std::fill(ri, ri + l, 0);
+    getInv(a, ri, deg);
+    getDer(a, tmp, deg);
+    std::fill(tmp + deg, tmp + l, 0);
+    DFT(tmp, l), DFT(ri, l);
+    for (int i = 0; i < l; ++i) tmp[i] = (ll)tmp[i] * ri[i] % MOD;
+    IDFT(tmp, l);
+    b[0] = 0;
+    for (int i = 1; i < deg; ++i) b[i] = (ll)tmp[i - 1] * inv[i] % MOD;
+}
+
+void getExp(int *a, int *b, int deg) { // a[0] = 0; b is initially zero.
+    if (deg == 1) { b[0] = 1; return; }
+    static int lg[N], tmp[N];
+    getExp(a, b, (deg + 1) >> 1);
+    getLn(b, lg, deg);
+    int l = getLen(deg << 1);
+    for (int i = 0; i < l; ++i)
+        tmp[i] = i < deg ? (a[i] - lg[i] + MOD) % MOD : 0;
+    ++tmp[0];
+    DFT(tmp, l), DFT(b, l);
+    for (int i = 0; i < l; ++i) b[i] = (ll)b[i] * tmp[i] % MOD;
+    IDFT(b, l);
+    std::fill(b + deg, b + l, 0);
+}
+
+void getCompRegular(int *a, int *b, int *c, int deg) { // b[1] != 0
     static int ts[N], ps[N], c0[N], _t1[N], idM[N];
     if (deg == 1) {
         c[0] = a[0];
         return;
-    } // fix by codex
+    }
     int M(std::max((int)ceil(sqrt(deg / log2(deg)) * 2.5), 2)), _n(deg + deg / M);
     getComp(a, b, deg, M, _n, c0, _t1);
     re int _l(getLen(_n + deg));
@@ -195,6 +226,49 @@ void getComp(int *a, int *b, int *c, int deg) {
         for (re int i(_n - 1); i < _l; ++i)
             c0[i] = 0;
     }
+}
+
+// Finite f(b(x)) mod x^deg, deg < MOD. pre(deg), init(5*deg) first.
+// Input arrays are zero-padded as in main; output need not be initially zero.
+void getComp(int *a, int *b, int *c, int deg) {
+    std::fill(c, c + deg, 0);
+    if (deg == 1) { c[0] = a[0]; return; }
+    if (b[1]) { getCompRegular(a, b, c, deg); return; }
+    static int f[N], h[N], u[N], ta[N], tb[N];
+    int d = 2;
+    while (d < deg && !b[d]) ++d;
+    if (d == deg) {
+        for (int i = deg - 1; i >= 0; --i) c[0] = ((ll)c[0] * b[0] + a[i]) % MOD;
+        return;
+    }
+    int l = getLen(deg << 1);
+    if (b[0]) { // Taylor shift f(x + b[0]).
+        int fac = 1, pw = 1;
+        std::fill(ta, ta + l, 0), std::fill(tb, tb + l, 0);
+        for (int i = 0; i < deg; ++i) {
+            if (i) fac = (ll)fac * i % MOD;
+            ta[deg - 1 - i] = (ll)a[i] * fac % MOD;
+            tb[i] = (ll)pw * ifac[i] % MOD;
+            pw = (ll)pw * b[0] % MOD;
+        }
+        DFT(ta, l), DFT(tb, l);
+        for (int i = 0; i < l; ++i) ta[i] = (ll)ta[i] * tb[i] % MOD;
+        IDFT(ta, l);
+        for (int i = 0; i < deg; ++i) f[i] = (ll)ta[deg - 1 - i] * ifac[i] % MOD;
+    }
+    else std::copy(a, a + deg, f);
+    // b-b[0] = c*x^d*u, u(0)=1. h=x*exp(log(u)/d), so c*h^d=b-b[0].
+    int id = inv[d], ic = pow(b[d], MOD - 2), prec = deg - d;
+    for (int i = 0; i < prec; ++i) u[i] = (ll)b[i + d] * ic % MOD;
+    getLn(u, h, prec);
+    for (int i = 0; i < prec; ++i) h[i] = (ll)h[i] * id % MOD;
+    std::fill(u, u + l, 0);
+    getExp(h, u, prec);
+    std::fill(h, h + l, 0), std::fill(ta, ta + deg, 0);
+    for (int i = 0; i < prec; ++i) h[i + 1] = u[i];
+    for (int k = 0, pw = 1; k * d < deg; ++k, pw = (ll)pw * b[d] % MOD)
+        ta[k * d] = (ll)f[k] * pw % MOD;
+    getCompRegular(ta, h, c, deg);
 }
 
 int main() {

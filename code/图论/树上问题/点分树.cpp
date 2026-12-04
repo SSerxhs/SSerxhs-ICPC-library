@@ -44,7 +44,7 @@ template<class typC> struct bit
 };
 namespace DFS
 {
-	typedef long long ll;
+	using ll = long long;
 	const int N = 1e5 + 5, M = 18;
 	ll a[N];
 	int st[M][N * 2], lg[N * 2];

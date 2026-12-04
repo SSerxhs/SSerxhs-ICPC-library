@@ -1,7 +1,7 @@
 #include "bits/stdc++.h"
 using namespace std;
-typedef long long ll;
-typedef pair<int, int> pa;
+using ll = long long;
+using pa = pair<int, int>;
 const int N = 1e6 + 2, M = 1e6 + 2;
 ll ans;
 pa w[N];

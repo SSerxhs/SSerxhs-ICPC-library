@@ -31,7 +31,7 @@ namespace pr
 		{
 			if (n < 2 || n == 46'856'248'255'981ll) return 0;
 			for (int i = 0; i < 7; ++i) if (n % p[i] == 0) return n == p[i];
-			s = __builtin_ctz(n - 1); t = n - 1 >> s;
+			s = __builtin_ctzll(n - 1); t = n - 1 >> s;
 			for (int i = 0; i < 7; ++i) if (!test(n, p[i])) return 0;
 			return 1;
 		}

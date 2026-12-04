@@ -101,8 +101,9 @@ struct suffixtree
 		}
 		++n;
 	}
-	void build_edge()
+	void build_edge()//结束构造，之后不再 insert
 	{
+		if (bd) return;
 		bd = 1;
 
 		//其余信息
@@ -150,4 +151,3 @@ struct suffixtree
 		return ans - n;
 	}
 };
-

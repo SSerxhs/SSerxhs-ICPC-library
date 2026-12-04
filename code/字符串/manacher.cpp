@@ -18,7 +18,7 @@ vector<int> manacher(const string &t)
     return ex;
 }
 pair<vector<int>, vector<pair<int, int>>> distinct_palindrome(const string &t)
-// [l,r)
+// [l,r)，覆盖所有回文内容，但相同内容可能重复，不能用 res.size() 统计不同回文串
 {
     string S = "$#";
     int n = t.size(), i, r = 1, m = 0;

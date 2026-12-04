@@ -9,6 +9,7 @@ struct Q
 	ui **a;
 	int n;
 	Q() { n = 0; }
+	Q(const Q &b) :Q() { *this = b; }
 	void clear()
 	{
 		for (int i = 0; i < n; i++) delete[] a[i];

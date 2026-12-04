@@ -19,7 +19,8 @@ int main()
 {
 	ios::sync_with_stdio(false);
 	cin.tie(0);
-	int i, j, k, l = 1, r = 0, tp = 0, x, na;
+	int i, j, k, l = 1, r = 0, tp = 0, x;
+	ll na;
 	cin >> n >> m >> k; ksiz = sqrt(n);
 	for (i = 1; i <= n; i++) { cin >> a[i]; bel[i] = (i - 1) / ksiz + 1; }
 	if (k == 0) st[++tp] = 0;
@@ -77,4 +78,3 @@ int main()
 	for (i = 1; i <= m; i++) ta[q[i].wz] = ans[i];
 	for (i = 1; i <= m; i++) printf("%lld\n", ta[i]);
 }
-

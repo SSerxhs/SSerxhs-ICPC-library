@@ -5,8 +5,8 @@ using namespace std;
 #else
 #define dbg(...); 1;
 #endif
-typedef unsigned int ui;
-typedef long long ll;
+using ui = unsigned;
+using ll = long long;
 #define all(x) (x).begin(),(x).end()
 const int N = 3e4 + 2, M = 3e4 + 2;//M 包括方点
 struct P

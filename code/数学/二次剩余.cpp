@@ -1,7 +1,7 @@
 namespace cipolla
 {
-	typedef unsigned int ui;
-	typedef unsigned long long ull;
+	using ui = unsigned;
+	using ull = unsigned long long;
 	ui p, w;
 	struct Q
 	{

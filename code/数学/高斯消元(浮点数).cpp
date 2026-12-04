@@ -1,6 +1,6 @@
 namespace Gauss
 {
-	typedef double db;
+	using db = double;
 	const db eps = 1e-8;
 	template<class T> pair<vector<db>, int> solve(const vector<vector<T>> &A)//和为 0。返回秩，负数无解
 	{

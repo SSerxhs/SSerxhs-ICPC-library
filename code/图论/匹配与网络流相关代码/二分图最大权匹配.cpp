@@ -1,7 +1,7 @@
 namespace KM
 {
 	const int N = 405;//点数
-	typedef long long ll;//答案范围
+	using ll = long long;//答案范围
 	const ll inf = 1e16;
 	int lk[N], kl[N], pre[N], q[N], n, h, t;
 	ll sl[N], e[N][N], lx[N], ly[N];

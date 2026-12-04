@@ -1,6 +1,6 @@
 #include "bits/stdc++.h"
 using namespace std;
-typedef long long ll;
+using ll = long long;
 const int N = 202, M = 10002;
 struct P
 {

@@ -3,10 +3,10 @@ namespace weighted_blossom_tree
 {
 #define d(x) (lab[x.u]+lab[x.v]-e[x.u][x.v].w*2)
 	const int N = 403 * 2;//两倍点数
-	typedef long long ll;//总和大小
-	typedef int T;//权值大小
+	using ll = long long;//返回值类型
+	using T = int;//权值大小
 	//均不允许无符号
-	const T inf = numeric_limits<int>::max() >> 1;
+	const T inf = numeric_limits<T>::max() >> 1;
 	struct Q
 	{
 		int u, v;
@@ -179,4 +179,3 @@ int main()
 	cout << max_weighted_general_match(n, edges) << '\n';
 	for (int i = 1; i <= n; i++) cout << lk[i] << " \n"[i == n];
 }
-
